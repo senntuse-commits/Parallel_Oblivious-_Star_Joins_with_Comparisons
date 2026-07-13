@@ -1,0 +1,13 @@
+/root/posej/build/CMakeFiles/edit_cache.dir
+/root/posej/build/CMakeFiles/rebuild_cache.dir
+/root/posej/build/Enclave/CMakeFiles/Enclave_t_obj.dir
+/root/posej/build/Enclave/CMakeFiles/Enclave_obj.dir
+/root/posej/build/Enclave/CMakeFiles/enclave.dir
+/root/posej/build/Enclave/CMakeFiles/enclave_signed.dir
+/root/posej/build/Enclave/CMakeFiles/edit_cache.dir
+/root/posej/build/Enclave/CMakeFiles/rebuild_cache.dir
+/root/posej/build/App/CMakeFiles/Enclave_u_gen.dir
+/root/posej/build/App/CMakeFiles/Enclave_u_obj.dir
+/root/posej/build/App/CMakeFiles/app.dir
+/root/posej/build/App/CMakeFiles/edit_cache.dir
+/root/posej/build/App/CMakeFiles/rebuild_cache.dir

@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug MultiAggtree",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/main/bin/multiaggtree.exe",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "d:/Development/MSYS2/mingw64/bin/gdb.exe",
+            "preLaunchTask": "Build MultiAggtree"
+        },
+        {
+            "name": "Debug TestSomething",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/main/bin/testsomething.exe",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "d:/Development/MSYS2/mingw64/bin/gdb.exe",
+            "preLaunchTask": "Build TestSomething"
+        }
+    ]
+}
