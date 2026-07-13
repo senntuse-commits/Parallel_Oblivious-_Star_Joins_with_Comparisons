@@ -9,8 +9,6 @@ This repository contains SGX/OpenMP implementations for parallel oblivious star 
 | Paper name | Main files | Role |
 | --- | --- | --- |
 | OIDA | `include/OIDA.h`, `implement/OIDA.cpp` | Oblivious indexed data assignment for equality star joins. |
-| OIDADD | `include/OIDADD.h`, `implement/OIDADD.cpp` | DD-aware oblivious indexed data assignment. |
-| JTF-PosjEQ | `include/JTF-PosjEQ.h`, `implement/JTF-PosjEQ.cpp`, `implement/JTF-PosjEQDegrees.cpp` | Equality-only star join baseline used by the comparison algorithms. |
 | PosjCD | `include/PosjCD.h`, `implement/PosjCD.cpp` | Center-descriptive comparison star join. |
 | PosjDD | `include/PosjDD.h`, `implement/PosjDD.cpp` | Double-descriptive comparison star join. |
 | JTF-MWJ | `include/JTFMWJ.h`, `implement/JTFMWJ.cpp` | Multiway-join baseline. |
@@ -54,13 +52,27 @@ python3 tpcds/prepare_posjcd_scales.py --query 45 --scales 1 2 3
 python3 tpcds/prepare_posjdd_scales.py --query 83 --scales 1 2 3
 ```
 
-## Running Benchmarks
+## Testing with `exec.sh`
 
-Run equality-only JTF-PosjEQ:
+`exec.sh` is the recommended one-command test entry point. It configures CMake, builds the SGX host target `app`, and then forwards all remaining arguments to `build/App/app` from the repository root. This keeps relative projected-data paths such as `tpcds/posjcd_projected/q45/sf_1` working naturally.
+
+Examples:
 
 ```bash
-./build/App/app -JTF-PosjEQ --query q12 --scale 1 --stage-profile -t 16
+./exec.sh -PosjCD --query q45 --scale 1 --stage-profile -t 16
+./exec.sh -PosjDD --query q83 --scale 1 --stage-profile -t 16
 ```
+
+You can override build settings through environment variables:
+
+```bash
+SGX_MODE=SIM BUILD_TYPE=Debug ./exec.sh -PosjCD --query q45 --scale 1 --stage-profile -t 16
+BUILD_DIR=build-sim SGX_MODE=SIM SGX_DEBUG=1 ./exec.sh -PosjDD --query q95 --scale 1 --stage-profile -t 16
+```
+
+Supported build overrides are `BUILD_DIR`, `SGX_MODE`, `SGX_DEBUG`, and `BUILD_TYPE`.
+
+## Running Benchmarks
 
 Run PosjCD:
 
