@@ -1,4 +1,4 @@
-**Paper PDF:** [Parallel_Oblivious_Acyclic_Joins_for_TEE_based_Encrypted_Databases_Full_Version.pdf](https://github.com/senntuse-commits/Parallel_Oblivious-_Star_Joins_with_Comparisons/Parallel_Oblivious-_Star_Joins_with_Comparisons_Full_Version.pdf)
+**Paper PDF:** [Parallel_Oblivious_Acyclic_Joins_for_TEE_based_Encrypted_Databases_Full_Version.pdf](https://github.com/senntuse-commits/Parallel_Oblivious-_Star_Joins_with_Comparisons/blob/main/Parallel_Oblivious-_Star_Joins_with_Comparisons_Full_Version.pdf)
 
 # Parallel Oblivious Star Joins with Comparisons
 
