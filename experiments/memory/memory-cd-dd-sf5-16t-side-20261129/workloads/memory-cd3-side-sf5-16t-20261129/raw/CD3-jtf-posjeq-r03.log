@@ -1,0 +1,12 @@
+command=/root/posj-memory/build-memory/App/app -PosjCD --query q45 --scale 5 --memory-profile --memory-scheme jtf-posjeq -t 16 --repeats 1
+cwd=/root/posj-memory
+POSJ_ENCLAVE_PATH=/root/posj-memory/build-memory/enclave.signed.so
+exit_code=0
+--- output ---
+Benchmark config: scheme=PosjCD rows/table=1000 keyRange=20 valueRange=1000 seed=20260625 repeats=1 compareThreads=16 datasetCount=3
+
+[PosjCD projected TPC-DS input: SGX ECALL]
+dir=tpcds/posjcd_projected/q45/sf_5 tables=4 expected=3054223
+cardinality: Z=3598232 Z_phi=3054223
+scheme,workload,scale_factor,threads,repeat,full_ms,rows,rows_check,heap_entry_live_bytes,heap_peak_live_bytes,heap_peak_extra_bytes,heap_end_live_bytes,heap_allocation_count
+JTF-PosjEQ+Compact,q45,5,16,1,12148.149,3054223,OK,0,1423721472,1423721472,0,19205027

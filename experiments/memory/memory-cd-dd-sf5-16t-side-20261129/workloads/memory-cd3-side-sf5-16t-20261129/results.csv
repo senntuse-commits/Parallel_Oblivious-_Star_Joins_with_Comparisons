@@ -1,0 +1,7 @@
+run_id,workload_label,query,requested_scheme,replicate,expected_rows,scheme,workload,scale_factor,threads,repeat,full_ms,rows,rows_check,heap_entry_live_bytes,heap_peak_live_bytes,heap_peak_extra_bytes,heap_end_live_bytes,heap_allocation_count,raw_log,raw_log_sha256
+CD3-posjcd-r01,CD3,q45,posjcd,1,3054223,PosjCD,q45,5,16,1,28365.267,3054223,OK,0,1279776492,1279776492,134385836,13974772,raw/CD3-posjcd-r01.log,0997b776e7702635b73bafb9f0c913838181ec74ddadcea32a52ab31133e0867
+CD3-posjcd-r02,CD3,q45,posjcd,2,3054223,PosjCD,q45,5,16,1,8309.375,3054223,OK,0,1279776492,1279776492,134385836,13974772,raw/CD3-posjcd-r02.log,84bd9346478e1ec5877f9443da650db59153d5873f2451cd692fabab5f9655d2
+CD3-posjcd-r03,CD3,q45,posjcd,3,3054223,PosjCD,q45,5,16,1,9883.879,3054223,OK,0,1279776492,1279776492,134385836,13974772,raw/CD3-posjcd-r03.log,f8dc0c711502356b9a1c488f118db4024d34ddac42437c258c4c4c83d95e7552
+CD3-jtf-posjeq-r01,CD3,q45,jtf-posjeq,1,3054223,JTF-PosjEQ+Compact,q45,5,16,1,12163.270,3054223,OK,0,1423721472,1423721472,0,19205027,raw/CD3-jtf-posjeq-r01.log,57bd38706f004465fab27dc4f366ab96e7632625f84d7a6ed88c52dddba2c9a6
+CD3-jtf-posjeq-r02,CD3,q45,jtf-posjeq,2,3054223,JTF-PosjEQ+Compact,q45,5,16,1,12179.630,3054223,OK,0,1423721472,1423721472,0,19205027,raw/CD3-jtf-posjeq-r02.log,328b6de1e8dee7b3e550db4e79117b0643bb1b76f85ae193a1b7599ad51882d2
+CD3-jtf-posjeq-r03,CD3,q45,jtf-posjeq,3,3054223,JTF-PosjEQ+Compact,q45,5,16,1,12148.149,3054223,OK,0,1423721472,1423721472,0,19205027,raw/CD3-jtf-posjeq-r03.log,f07b2e71bf5e73c51da6a50f7d920fd6679e63aab5a993ac4eaad9e466b47ca0

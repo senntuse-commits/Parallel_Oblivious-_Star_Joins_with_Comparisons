@@ -19,6 +19,7 @@
 #include "OIDA.h"
 #include "JTFWarmup.h"
 #include "TopDown.h"
+#include "SgxHeapTracker.h"
 #include "sgx_profile.h"
 
 using namespace std;
@@ -964,6 +965,10 @@ sgx_status_t PosjCDRunStageSummary(int threads,
                                     int branch_count,
                                     int *ret_rows,
                                     int *ret_cols,
+                                    uint64_t *heap_entry_live_bytes,
+                                    uint64_t *heap_peak_live_bytes,
+                                    uint64_t *heap_end_live_bytes,
+                                    uint64_t *heap_allocation_count,
                                     double *stage_ms,
                                     int stage_count)
 {
@@ -975,6 +980,14 @@ sgx_status_t PosjCDRunStageSummary(int threads,
         *ret_rows = 0;
     if (ret_cols)
         *ret_cols = 0;
+    if (heap_entry_live_bytes)
+        *heap_entry_live_bytes = 0;
+    if (heap_peak_live_bytes)
+        *heap_peak_live_bytes = 0;
+    if (heap_end_live_bytes)
+        *heap_end_live_bytes = 0;
+    if (heap_allocation_count)
+        *heap_allocation_count = 0;
 
     if (table_count <= 0 || root < 0 || root >= table_count || branch_count < 0 ||
         (branch_count > 0 &&
@@ -1013,6 +1026,12 @@ sgx_status_t PosjCDRunStageSummary(int threads,
     resetPrimitiveProfile();
     setSgxProfileEnabled(false);
     setSgxProfileTimingEnabled(true);
+    ScopedSgxHeapMeasurement heapMeasurement;
+    if (!heapMeasurement.active())
+    {
+        setSgxProfileTimingEnabled(false);
+        return SGX_ERROR_UNEXPECTED;
+    }
     PosjCDFlatResult result;
     try
     {
@@ -1032,6 +1051,22 @@ sgx_status_t PosjCDRunStageSummary(int threads,
         logLine("PosjCD: unhandled C++ exception");
         return SGX_ERROR_UNEXPECTED;
     }
+    const SgxHeapMeasurement heap = heapMeasurement.finish();
+    if (!heap.valid)
+    {
+        setSgxProfileEnabled(false);
+        setSgxProfileTimingEnabled(false);
+        logLine("PosjCD: heap side-table measurement failed");
+        return SGX_ERROR_OUT_OF_MEMORY;
+    }
+    if (heap_entry_live_bytes)
+        *heap_entry_live_bytes = heap.entryLiveBytes;
+    if (heap_peak_live_bytes)
+        *heap_peak_live_bytes = heap.peakLiveBytes;
+    if (heap_end_live_bytes)
+        *heap_end_live_bytes = heap.endLiveBytes;
+    if (heap_allocation_count)
+        *heap_allocation_count = heap.allocationCount;
     double t3 = nowMs();
     setSgxProfileEnabled(false);
     setSgxProfileTimingEnabled(false);
@@ -1082,6 +1117,10 @@ sgx_status_t PosjCDBaselineRunStageSummary(int threads,
                                             int branch_count,
                                             int *ret_rows,
                                             int *ret_cols,
+                                            uint64_t *heap_entry_live_bytes,
+                                            uint64_t *heap_peak_live_bytes,
+                                            uint64_t *heap_end_live_bytes,
+                                            uint64_t *heap_allocation_count,
                                             double *stage_ms,
                                             int stage_count)
 {
@@ -1093,6 +1132,14 @@ sgx_status_t PosjCDBaselineRunStageSummary(int threads,
         *ret_rows = 0;
     if (ret_cols)
         *ret_cols = 0;
+    if (heap_entry_live_bytes)
+        *heap_entry_live_bytes = 0;
+    if (heap_peak_live_bytes)
+        *heap_peak_live_bytes = 0;
+    if (heap_end_live_bytes)
+        *heap_end_live_bytes = 0;
+    if (heap_allocation_count)
+        *heap_allocation_count = 0;
 
     if (table_count <= 0 || root < 0 || root >= table_count || branch_count < 0 ||
         (branch_count > 0 &&
@@ -1131,6 +1178,12 @@ sgx_status_t PosjCDBaselineRunStageSummary(int threads,
     resetPrimitiveProfile();
     setSgxProfileEnabled(false);
     setSgxProfileTimingEnabled(true);
+    ScopedSgxHeapMeasurement heapMeasurement;
+    if (!heapMeasurement.active())
+    {
+        setSgxProfileTimingEnabled(false);
+        return SGX_ERROR_UNEXPECTED;
+    }
     PosjCDFlatResult result;
     try
     {
@@ -1150,6 +1203,22 @@ sgx_status_t PosjCDBaselineRunStageSummary(int threads,
         logLine("JTF-PosjEQ+Compact: unhandled C++ exception");
         return SGX_ERROR_UNEXPECTED;
     }
+    const SgxHeapMeasurement heap = heapMeasurement.finish();
+    if (!heap.valid)
+    {
+        setSgxProfileEnabled(false);
+        setSgxProfileTimingEnabled(false);
+        logLine("JTF-PosjEQ+Compact: heap side-table measurement failed");
+        return SGX_ERROR_OUT_OF_MEMORY;
+    }
+    if (heap_entry_live_bytes)
+        *heap_entry_live_bytes = heap.entryLiveBytes;
+    if (heap_peak_live_bytes)
+        *heap_peak_live_bytes = heap.peakLiveBytes;
+    if (heap_end_live_bytes)
+        *heap_end_live_bytes = heap.endLiveBytes;
+    if (heap_allocation_count)
+        *heap_allocation_count = heap.allocationCount;
     double t3 = nowMs();
     PosjCDBaselineTiming timing = getLastPosjCDBaselineTiming();
     OIDATiming oidaTiming = getLastOIDATiming();
@@ -1309,6 +1378,10 @@ sgx_status_t PosjDDRunStageSummary(int threads,
                                     int ordinary_count,
                                     int *ret_rows,
                                     int *ret_cols,
+                                    uint64_t *heap_entry_live_bytes,
+                                    uint64_t *heap_peak_live_bytes,
+                                    uint64_t *heap_end_live_bytes,
+                                    uint64_t *heap_allocation_count,
                                     double *stage_ms,
                                     int stage_count)
 {
@@ -1320,6 +1393,14 @@ sgx_status_t PosjDDRunStageSummary(int threads,
         *ret_rows = 0;
     if (ret_cols)
         *ret_cols = 0;
+    if (heap_entry_live_bytes)
+        *heap_entry_live_bytes = 0;
+    if (heap_peak_live_bytes)
+        *heap_peak_live_bytes = 0;
+    if (heap_end_live_bytes)
+        *heap_end_live_bytes = 0;
+    if (heap_allocation_count)
+        *heap_allocation_count = 0;
 
     if (table_count <= 0 || root < 0 || root >= table_count || ordinary_count < 0 ||
         (ordinary_count > 0 && (!ordinary_child || !ordinary_center_key_col || !ordinary_child_key_col)))
@@ -1379,6 +1460,13 @@ sgx_status_t PosjDDRunStageSummary(int threads,
     setSgxProfileEnabled(false);
     setSgxProfileTimingEnabled(true);
     setPrimitiveProfilePhase(PrimitivePhasePosjDDDegree);
+    ScopedSgxHeapMeasurement heapMeasurement;
+    if (!heapMeasurement.active())
+    {
+        setPrimitiveProfilePhase(PrimitivePhaseUnscoped);
+        setSgxProfileTimingEnabled(false);
+        return SGX_ERROR_UNEXPECTED;
+    }
     PosjDDStats stats;
     PosjDDFlatResult result;
     try
@@ -1411,6 +1499,22 @@ sgx_status_t PosjDDRunStageSummary(int threads,
         return SGX_ERROR_OUT_OF_MEMORY;
     }
     setPrimitiveProfilePhase(PrimitivePhaseUnscoped);
+    const SgxHeapMeasurement heap = heapMeasurement.finish();
+    if (!heap.valid)
+    {
+        setSgxProfileEnabled(false);
+        setSgxProfileTimingEnabled(false);
+        logLine("PosjDD: heap side-table measurement failed");
+        return SGX_ERROR_OUT_OF_MEMORY;
+    }
+    if (heap_entry_live_bytes)
+        *heap_entry_live_bytes = heap.entryLiveBytes;
+    if (heap_peak_live_bytes)
+        *heap_peak_live_bytes = heap.peakLiveBytes;
+    if (heap_end_live_bytes)
+        *heap_end_live_bytes = heap.endLiveBytes;
+    if (heap_allocation_count)
+        *heap_allocation_count = heap.allocationCount;
     double t4 = nowMs();
     setSgxProfileEnabled(false);
     setSgxProfileTimingEnabled(false);
@@ -1447,7 +1551,9 @@ static sgx_status_t runPosjDDBaselineStageSummary(
     int pair_right_value_col, int pair_comparison, int *ordinary_child,
     int *ordinary_center_key_col, int *ordinary_child_key_col,
     int ordinary_count, int equality_rows, bool sequential,
-    int *ret_rows, int *ret_cols, double *stage_ms, int stage_count)
+    int *ret_rows, int *ret_cols, uint64_t *heap_entry_live_bytes,
+    uint64_t *heap_peak_live_bytes, uint64_t *heap_end_live_bytes,
+    uint64_t *heap_allocation_count, double *stage_ms, int stage_count)
 {
     configureThreads(threads);
     if (stage_ms)
@@ -1455,6 +1561,10 @@ static sgx_status_t runPosjDDBaselineStageSummary(
             stage_ms[i] = 0.0;
     if (ret_rows) *ret_rows = 0;
     if (ret_cols) *ret_cols = 0;
+    if (heap_entry_live_bytes) *heap_entry_live_bytes = 0;
+    if (heap_peak_live_bytes) *heap_peak_live_bytes = 0;
+    if (heap_end_live_bytes) *heap_end_live_bytes = 0;
+    if (heap_allocation_count) *heap_allocation_count = 0;
     if (table_count <= 0 || root < 0 || root >= table_count ||
         ordinary_count < 0 || (sequential && equality_rows <= 0) ||
         (ordinary_count > 0 &&
@@ -1494,6 +1604,12 @@ static sgx_status_t runPosjDDBaselineStageSummary(
     setStage(stage_ms, stage_count, StageRestoreMeta, t2 - t1);
     resetPrimitiveProfile();
 
+    ScopedSgxHeapMeasurement heapMeasurement(!sequential);
+    if (!sequential && !heapMeasurement.active())
+    {
+        setSgxProfileTimingEnabled(false);
+        return SGX_ERROR_UNEXPECTED;
+    }
     PosjDDFlatResult result;
     try
     {
@@ -1510,6 +1626,20 @@ static sgx_status_t runPosjDDBaselineStageSummary(
     {
         setSgxProfileTimingEnabled(false);
         return SGX_ERROR_UNEXPECTED;
+    }
+    if (!sequential)
+    {
+        const SgxHeapMeasurement heap = heapMeasurement.finish();
+        if (!heap.valid)
+        {
+            setSgxProfileTimingEnabled(false);
+            logLine("JTF-PosjEQ+Compact: heap side-table measurement failed");
+            return SGX_ERROR_OUT_OF_MEMORY;
+        }
+        if (heap_entry_live_bytes) *heap_entry_live_bytes = heap.entryLiveBytes;
+        if (heap_peak_live_bytes) *heap_peak_live_bytes = heap.peakLiveBytes;
+        if (heap_end_live_bytes) *heap_end_live_bytes = heap.endLiveBytes;
+        if (heap_allocation_count) *heap_allocation_count = heap.allocationCount;
     }
     double t3 = nowMs();
     if (ret_rows) *ret_rows = (int)result.rows;
@@ -1555,6 +1685,8 @@ sgx_status_t PosjDDBaselineRunStageSummary(
     int pair_right_value_col, int pair_comparison, int *ordinary_child,
     int *ordinary_center_key_col, int *ordinary_child_key_col,
     int ordinary_count, int *ret_rows, int *ret_cols,
+    uint64_t *heap_entry_live_bytes, uint64_t *heap_peak_live_bytes,
+    uint64_t *heap_end_live_bytes, uint64_t *heap_allocation_count,
     double *stage_ms, int stage_count)
 {
     return runPosjDDBaselineStageSummary(
@@ -1564,7 +1696,8 @@ sgx_status_t PosjDDBaselineRunStageSummary(
         pair_right_key_col, pair_left_value_col, pair_right_value_col,
         pair_comparison, ordinary_child, ordinary_center_key_col,
         ordinary_child_key_col, ordinary_count, 0, false, ret_rows, ret_cols,
-        stage_ms, stage_count);
+        heap_entry_live_bytes, heap_peak_live_bytes, heap_end_live_bytes,
+        heap_allocation_count, stage_ms, stage_count);
 }
 
 sgx_status_t PosjDDSeqBaselineRunStageSummary(
@@ -1585,5 +1718,6 @@ sgx_status_t PosjDDSeqBaselineRunStageSummary(
         pair_right_key_col, pair_left_value_col, pair_right_value_col,
         pair_comparison, ordinary_child, ordinary_center_key_col,
         ordinary_child_key_col, ordinary_count, equality_rows, true,
-        ret_rows, ret_cols, stage_ms, stage_count);
+        ret_rows, ret_cols, nullptr, nullptr, nullptr, nullptr,
+        stage_ms, stage_count);
 }

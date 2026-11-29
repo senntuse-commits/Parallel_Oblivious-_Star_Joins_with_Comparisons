@@ -12,6 +12,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -102,6 +103,7 @@ struct Config
     string scale = "1";
     string dataDir;
     string projectedRoot;
+    string memoryScheme;
     int q27BranchCount = 4;
     bool q27BranchExplicit = false;
     bool stageProfile = false;
@@ -112,6 +114,7 @@ struct Config
     bool threadSweep = false;
     bool syntheticSgx = false;
     bool jtfPosjEQOnly = false;
+    bool memoryProfile = false;
 };
 
 struct TimedRows
@@ -125,6 +128,10 @@ struct SgxTimedRows
     double ms = 0.0;
     long long rows = 0;
     int cols = 0;
+    std::uint64_t heapEntryLiveBytes = 0;
+    std::uint64_t heapPeakLiveBytes = 0;
+    std::uint64_t heapEndLiveBytes = 0;
+    std::uint64_t heapAllocationCount = 0;
     sgx_status_t callStatus = SGX_SUCCESS;
     sgx_status_t ecallStatus = SGX_SUCCESS;
     vector<double> stageMs;
@@ -221,6 +228,21 @@ const char *sgxStatusName(sgx_status_t status)
 sgx_enclave_id_t createEnclave()
 {
     sgx_enclave_id_t eid = 0;
+    const char *configuredPath = std::getenv("POSJ_ENCLAVE_PATH");
+    if (configuredPath && configuredPath[0] != '\0')
+    {
+        const sgx_status_t ret = sgx_create_enclave(
+            configuredPath, SGX_DEBUG_FLAG, nullptr, nullptr, &eid, nullptr);
+        if (ret != SGX_SUCCESS)
+        {
+            std::cerr << "sgx_create_enclave failed for POSJ_ENCLAVE_PATH='"
+                      << configuredPath << "': " << std::hex << ret << " ("
+                      << sgxStatusName(ret) << ")" << std::dec << "\n";
+            std::exit(1);
+        }
+        return eid;
+    }
+
     const char *signedSo = "build/enclave.signed.so";
     sgx_status_t ret = sgx_create_enclave(signedSo, SGX_DEBUG_FLAG, nullptr, nullptr, &eid, nullptr);
     if (ret != SGX_SUCCESS)
@@ -677,7 +699,8 @@ void printUsage(const char *prog)
         << "  [-t N] [--thread-sweep [1,2,4,8,16]] [--rows N] [--key-range N]\n"
         << "  [--value-range N] [--seed N|random] [--repeats N]\n"
         << "  [--dataset-count N] [--children N] [--sgx]\n"
-        << "  [--stage-profile] [--verbose-profile] [--jtf-posjeq-only]\n"
+        << "  [--stage-profile] [--verbose-profile] [--memory-scheme posjcd|posjdd|jtf-posjeq]\n"
+        << "  [--jtf-posjeq-only]\n"
         << "  [--query q12] [--scale 1] [--data-dir projected_dir]\n"
         << "  [--projected-root tpcds/jtf_posjeq_projected] [-branch 1|2|3|4]\n\n"
         << "Modes:\n"
@@ -748,6 +771,17 @@ Config parseArgs(int argc, char **argv)
             cfg.syntheticSgx = true;
         else if (arg == "--jtf-posjeq-only")
             cfg.jtfPosjEQOnly = true;
+        else if (arg == "--memory-profile")
+        {
+            cfg.memoryProfile = true;
+            cfg.stageProfile = true;
+        }
+        else if (arg == "--memory-scheme" && i + 1 < argc)
+        {
+            cfg.memoryScheme = argv[++i];
+            cfg.memoryProfile = true;
+            cfg.stageProfile = true;
+        }
         else if (arg == "--query" && i + 1 < argc)
             cfg.query = argv[++i];
         else if (arg == "--scale" && i + 1 < argc)
@@ -830,6 +864,35 @@ Config parseArgs(int argc, char **argv)
     if (cfg.q27BranchExplicit && (cfg.q27BranchCount < 1 || cfg.q27BranchCount > 4))
     {
         std::cerr << "-branch must be between 1 and 4.\n";
+        std::exit(1);
+    }
+    if (cfg.memoryProfile && cfg.memoryScheme.empty())
+    {
+        std::cerr << "--memory-profile requires --memory-scheme posjcd|posjdd|jtf-posjeq.\n";
+        std::exit(1);
+    }
+    if (!cfg.memoryScheme.empty() && cfg.memoryScheme != "posjcd" &&
+        cfg.memoryScheme != "posjdd" &&
+        cfg.memoryScheme != "jtf-posjeq")
+    {
+        std::cerr << "--memory-scheme must be posjcd, posjdd, or jtf-posjeq.\n";
+        std::exit(1);
+    }
+    if (cfg.memoryProfile && cfg.scheme != "PosjCD" && cfg.scheme != "PosjDD")
+    {
+        std::cerr << "--memory-scheme is only valid with -PosjCD or -PosjDD projected input.\n";
+        std::exit(1);
+    }
+    if (cfg.memoryProfile &&
+        ((cfg.scheme == "PosjCD" && cfg.memoryScheme == "posjdd") ||
+         (cfg.scheme == "PosjDD" && cfg.memoryScheme == "posjcd")))
+    {
+        std::cerr << "--memory-scheme must match the selected PosjCD or PosjDD input.\n";
+        std::exit(1);
+    }
+    if (cfg.memoryProfile && cfg.query.empty() && cfg.dataDir.empty())
+    {
+        std::cerr << "--memory-scheme requires projected input via --query or --data-dir.\n";
         std::exit(1);
     }
     return cfg;
@@ -1113,7 +1176,9 @@ SgxTimedRows runSgxPosjCDOnce(sgx_enclave_id_t eid,
             centerValue.empty() ? nullptr : centerValue.data(),
             childValue.empty() ? nullptr : childValue.data(),
             comparison.empty() ? nullptr : comparison.data(), (int)branches.size(),
-            &rows, &cols, out.stageMs.data(), (int)out.stageMs.size());
+            &rows, &cols, &out.heapEntryLiveBytes, &out.heapPeakLiveBytes,
+            &out.heapEndLiveBytes, &out.heapAllocationCount,
+            out.stageMs.data(), (int)out.stageMs.size());
     else if (baselineMode == 2)
         out.callStatus = PosjCDSeqBaselineRunStageSummary(
             eid, &ecallStatus, threads, flat.data.data(), (int)flat.data.size(),
@@ -1135,7 +1200,9 @@ SgxTimedRows runSgxPosjCDOnce(sgx_enclave_id_t eid,
             centerValue.empty() ? nullptr : centerValue.data(),
             childValue.empty() ? nullptr : childValue.data(),
             comparison.empty() ? nullptr : comparison.data(), (int)branches.size(),
-            &rows, &cols, out.stageMs.data(), (int)out.stageMs.size());
+            &rows, &cols, &out.heapEntryLiveBytes, &out.heapPeakLiveBytes,
+            &out.heapEndLiveBytes, &out.heapAllocationCount,
+            out.stageMs.data(), (int)out.stageMs.size());
     auto end = std::chrono::high_resolution_clock::now();
 
     out.ecallStatus = ecallStatus;
@@ -1198,6 +1265,10 @@ SgxTimedRows runSgxPosjDDOnce(sgx_enclave_id_t eid,
         (int)plan.ordinaryBranches.size(),
         &rows,
         &cols,
+        &out.heapEntryLiveBytes,
+        &out.heapPeakLiveBytes,
+        &out.heapEndLiveBytes,
+        &out.heapAllocationCount,
         out.stageMs.data(),
         (int)out.stageMs.size());
     };
@@ -1212,6 +1283,8 @@ SgxTimedRows runSgxPosjDDOnce(sgx_enclave_id_t eid,
         ordinaryCenterKey.empty() ? nullptr : ordinaryCenterKey.data(),
         ordinaryChildKey.empty() ? nullptr : ordinaryChildKey.data(),
         (int)plan.ordinaryBranches.size(), &rows, &cols,
+        &out.heapEntryLiveBytes, &out.heapPeakLiveBytes,
+        &out.heapEndLiveBytes, &out.heapAllocationCount,
         out.stageMs.data(), (int)out.stageMs.size());
     };
     auto callSeqBaseline = [&]() {
@@ -2050,7 +2123,7 @@ void runProjectedPosjCD(const Config &cfg, const std::filesystem::path &dir)
     vector<PosjCDBranch> branches = projectedCPBranches(tables);
     long long expectedRows = loadExpectedRows(dir);
     int equalityRows = 0;
-    if (cfg.stageProfile && !cfg.threadSweep)
+    if (cfg.stageProfile && !cfg.threadSweep && !cfg.memoryProfile)
     {
         long long equalityRows64 = loadStatsLong(dir, "equality_rows");
         if (equalityRows64 <= 0 || equalityRows64 > std::numeric_limits<int>::max())
@@ -2065,6 +2138,60 @@ void runProjectedPosjCD(const Config &cfg, const std::filesystem::path &dir)
     std::cout << "dir=" << dir.string() << " tables=" << tables.size()
               << " expected=" << expectedRows << "\n";
     printProjectedCardinalityStats(dir);
+    if (cfg.memoryProfile)
+    {
+        const string workload = cfg.query.empty() ? dir.filename().string() : cfg.query;
+        std::cout << "scheme,workload,scale_factor,threads,repeat,full_ms,rows,rows_check,"
+                     "heap_entry_live_bytes,heap_peak_live_bytes,heap_peak_extra_bytes,"
+                     "heap_end_live_bytes,heap_allocation_count\n";
+        const vector<int> memoryThreads =
+            cfg.threadSweep ? cfg.threads : vector<int>{cfg.compareThreads};
+        const int baselineMode = cfg.memoryScheme == "posjcd" ? 0 : 1;
+        const char *scheme = baselineMode == 0
+                                 ? "PosjCD"
+                                 : "JTF-PosjEQ+Compact";
+        for (int t : memoryThreads)
+        {
+            for (int r = 0; r < cfg.repeats; ++r)
+            {
+                // A fresh enclave makes every scheme/repeat independent of
+                // allocator fragmentation and prior OpenMP runtime state.
+                sgx_enclave_id_t eid = createEnclave();
+                printProjectedRunProgress(scheme, t, r, cfg.repeats);
+                SgxTimedRows run =
+                    runSgxPosjCDOnce(eid, t, tables, branches, baselineMode);
+                printProjectedRunDone(scheme, t, r, cfg.repeats, run);
+                sgx_destroy_enclave(eid);
+                if (run.callStatus != SGX_SUCCESS ||
+                    run.ecallStatus != SGX_SUCCESS)
+                {
+                    std::cerr << scheme << " SGX memory run failed: call="
+                              << std::hex << run.callStatus << " ("
+                              << sgxStatusName(run.callStatus) << ") return="
+                              << run.ecallStatus << " ("
+                              << sgxStatusName(run.ecallStatus) << ")"
+                              << std::dec << "\n";
+                    std::exit(1);
+                }
+                const std::uint64_t peakExtra =
+                    run.heapPeakLiveBytes >= run.heapEntryLiveBytes
+                        ? run.heapPeakLiveBytes - run.heapEntryLiveBytes
+                        : 0;
+                std::cout << scheme << "," << workload << "," << cfg.scale
+                          << "," << t << "," << (r + 1) << ","
+                          << posjSpecialFullMs(run) << "," << run.rows << ","
+                          << (expectedRows < 0 || run.rows == expectedRows
+                                  ? "OK"
+                                  : "DIFF")
+                          << "," << run.heapEntryLiveBytes
+                          << "," << run.heapPeakLiveBytes
+                          << "," << peakExtra
+                          << "," << run.heapEndLiveBytes
+                          << "," << run.heapAllocationCount << "\n";
+            }
+        }
+        return;
+    }
     std::cout << "scheme,threads,full_ms,rows,rows_check\n";
     vector<int> runThreads = cfg.threadSweep ? cfg.threads : vector<int>{cfg.compareThreads};
     for (int t : runThreads)
@@ -2222,7 +2349,7 @@ void runProjectedPosjDD(const Config &cfg, const std::filesystem::path &dir)
     }
     long long expectedRows = loadExpectedRows(dir);
     int equalityRows = 0;
-    if (cfg.stageProfile && !cfg.threadSweep)
+    if (cfg.stageProfile && !cfg.threadSweep && !cfg.memoryProfile)
     {
         long long value = loadStatsLong(dir, "equality_rows");
         if (value <= 0 || value > std::numeric_limits<int>::max())
@@ -2237,6 +2364,60 @@ void runProjectedPosjDD(const Config &cfg, const std::filesystem::path &dir)
     std::cout << "dir=" << dir.string() << " tables=" << tables.size()
               << " expected=" << expectedRows << "\n";
     printProjectedCardinalityStats(dir);
+    if (cfg.memoryProfile)
+    {
+        const string workload = cfg.query.empty() ? dir.filename().string() : cfg.query;
+        std::cout << "scheme,workload,scale_factor,threads,repeat,full_ms,rows,rows_check,"
+                     "heap_entry_live_bytes,heap_peak_live_bytes,heap_peak_extra_bytes,"
+                     "heap_end_live_bytes,heap_allocation_count\n";
+        const vector<int> memoryThreads =
+            cfg.threadSweep ? cfg.threads : vector<int>{cfg.compareThreads};
+        const int baselineMode = cfg.memoryScheme == "posjdd" ? 0 : 1;
+        const char *scheme = baselineMode == 0
+                                 ? "PosjDD"
+                                 : "JTF-PosjEQ+Compact";
+        for (int t : memoryThreads)
+        {
+            for (int r = 0; r < cfg.repeats; ++r)
+            {
+                // A fresh enclave makes every scheme/repeat independent of
+                // allocator fragmentation and prior OpenMP runtime state.
+                sgx_enclave_id_t eid = createEnclave();
+                printProjectedRunProgress(scheme, t, r, cfg.repeats);
+                SgxTimedRows run =
+                    runSgxPosjDDOnce(eid, t, tables, plan, baselineMode);
+                printProjectedRunDone(scheme, t, r, cfg.repeats, run);
+                sgx_destroy_enclave(eid);
+                if (run.callStatus != SGX_SUCCESS ||
+                    run.ecallStatus != SGX_SUCCESS)
+                {
+                    std::cerr << scheme << " SGX memory run failed: call="
+                              << std::hex << run.callStatus << " ("
+                              << sgxStatusName(run.callStatus) << ") return="
+                              << run.ecallStatus << " ("
+                              << sgxStatusName(run.ecallStatus) << ")"
+                              << std::dec << "\n";
+                    std::exit(1);
+                }
+                const std::uint64_t peakExtra =
+                    run.heapPeakLiveBytes >= run.heapEntryLiveBytes
+                        ? run.heapPeakLiveBytes - run.heapEntryLiveBytes
+                        : 0;
+                std::cout << scheme << "," << workload << "," << cfg.scale
+                          << "," << t << "," << (r + 1) << ","
+                          << posjSpecialFullMs(run) << "," << run.rows << ","
+                          << (expectedRows < 0 || run.rows == expectedRows
+                                  ? "OK"
+                                  : "DIFF")
+                          << "," << run.heapEntryLiveBytes
+                          << "," << run.heapPeakLiveBytes
+                          << "," << peakExtra
+                          << "," << run.heapEndLiveBytes
+                          << "," << run.heapAllocationCount << "\n";
+            }
+        }
+        return;
+    }
     std::cout << "scheme,threads,full_ms,rows,rows_check\n";
     vector<int> runThreads = cfg.threadSweep ? cfg.threads : vector<int>{cfg.compareThreads};
     for (int t : runThreads)

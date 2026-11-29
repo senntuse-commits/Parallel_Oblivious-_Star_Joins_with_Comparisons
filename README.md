@@ -1,4 +1,4 @@
-**Paper PDF:** [Parallel_Oblivious_Acyclic_Joins_for_TEE_based_Encrypted_Databases_Full_Version.pdf](https://github.com/senntuse-commits/Parallel_Oblivious-_Star_Joins_with_Comparisons/blob/main/Parallel_Oblivious-_Star_Joins_with_Comparisons_Full_Version.pdf)
+**Paper PDF:** [Parallel Oblivious Star Joins with Comparisons](https://github.com/senntuse-commits/Parallel_Oblivious-_Star_Joins_with_Comparisons/blob/main/Parallel_Oblivious-_Star_Joins_with_Comparisons_Full_Version.pdf)
 
 # Parallel Oblivious Star Joins with Comparisons
 
@@ -24,6 +24,7 @@ Projected-data defaults now use the renamed directories `tpcds/jtf_posjeq_projec
 | `include/` | Public algorithm headers and shared utilities. |
 | `implement/` | Algorithm and primitive implementations. |
 | `tpcds/` | Projection and scale-preparation scripts for TPC-DS workloads. |
+| `experiments/memory/` | Instrumented enclave-memory experiment, raw logs, manifests, and validation tools. |
 
 ## Build
 
@@ -108,6 +109,21 @@ scheme,threads,full_ms,rows,rows_check
 ```
 
 With `--stage-profile`, the summary reports algorithm time, baseline time, and critical-path primitive totals for sort, expand, compact, and aggtree.  The printed scheme names are `JTF-PosjEQ`, `PosjCD`, `PosjDD`, and `JTF-MWJ`.
+
+## Enclave-memory experiment
+
+The TKDE revision adds an instrumented SGX experiment for CD1--CD3 and DD1--DD3 at scale factor 5 with 16 requested threads. Each workload-scheme pair was run in three independent application processes. The tracker records the maximum concurrently live requested payload of enclave-side C++ heap allocations created within the measured join-operator interval.
+
+| Workload | Proposed (MiB) | JTF-PosjEQ+Compact (MiB) | Reduction |
+| --- | ---: | ---: | ---: |
+| CD1 | 5,900.4 | 6,444.4 | 8.4% |
+| CD2 | 3,069.1 | 3,477.3 | 11.7% |
+| CD3 | 1,220.5 | 1,357.8 | 10.1% |
+| DD1 | 717.6 | 1,617.1 | 55.6% |
+| DD2 | 1,686.5 | 3,237.8 | 47.9% |
+| DD3 | 3,937.3 | 6,787.5 | 42.0% |
+
+The complete 36-run archive is in [`experiments/memory/memory-cd-dd-sf5-16t-side-20261129`](experiments/memory/memory-cd-dd-sf5-16t-side-20261129/README.md). It includes raw logs, input and binary manifests, the exact instrumentation snapshot, analysis tools, and a SHA-256 inventory. The archived `full_ms` values are audit fields only because workload runners overlapped; they are not used as runtime results.
 
 ## Notes
 

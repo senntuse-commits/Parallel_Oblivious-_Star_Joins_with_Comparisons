@@ -1,0 +1,12 @@
+command=/root/posj-memory/build-memory/App/app -PosjDD --query q95 --scale 5 --memory-profile --memory-scheme posjdd -t 16 --repeats 1
+cwd=/root/posj-memory
+POSJ_ENCLAVE_PATH=/root/posj-memory/build-memory/enclave.signed.so
+exit_code=0
+--- output ---
+Benchmark config: scheme=PosjDD rows/table=1000 keyRange=20 valueRange=1000 seed=20260625 repeats=1 compareThreads=16 datasetCount=3
+
+[PosjDD projected TPC-DS input: SGX ECALL]
+dir=tpcds/posjdd_projected/q95/sf_5 tables=3 expected=5863684
+cardinality: Z=9498124 Z_phi=5863684
+scheme,workload,scale_factor,threads,repeat,full_ms,rows,rows_check,heap_entry_live_bytes,heap_peak_live_bytes,heap_peak_extra_bytes,heap_end_live_bytes,heap_allocation_count
+PosjDD,q95,5,16,1,11135.105,5863684,OK,0,1768376272,1768376272,210412800,7615376

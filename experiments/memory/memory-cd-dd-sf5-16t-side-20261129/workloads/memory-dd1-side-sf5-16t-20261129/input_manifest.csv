@@ -1,0 +1,6 @@
+query,file,size_bytes,sha256
+q83,tpcds/posjdd_projected/q83/sf_5/expected.txt,8,81d32959dd7751b9888f31ebf2f44c907a28d5afb482c4c19800236b39e3daec
+q83,tpcds/posjdd_projected/q83/sf_5/stats.txt,382,5f4dda29d319504484b00b269907281682e8896ffbdf7fa41cfd3567af5a3775
+q83,tpcds/posjdd_projected/q83/sf_5/R1_item.tbl,625788,4876e1886b2e6317ac0c844ecda1a96c8ab0e60a6be5eca590b1709beaa4b62e
+q83,tpcds/posjdd_projected/q83/sf_5/R2_web_returns.tbl,4913234,5b13cdb5794832437b79a8d9d825e5c5c7ceeaab96cfcc6a9ddeff530f457192
+q83,tpcds/posjdd_projected/q83/sf_5/R3_catalog_returns.tbl,10082256,f325fbdd2f7a29877dad37d3a3833e03db25dee5943925a45540a5f4396eb107

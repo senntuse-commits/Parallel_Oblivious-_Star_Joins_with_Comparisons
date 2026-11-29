@@ -1,0 +1,6 @@
+query,file,size_bytes,sha256
+q95,tpcds/posjdd_projected/q95/sf_5/expected.txt,8,d0bc441c9bf5e1a84a28c1b0de0b0fffcc3a23b5901701b2e2b53fe29be4c8dc
+q95,tpcds/posjdd_projected/q95/sf_5/stats.txt,372,d2d537a83cf945f9f952ff37551bee77707db952da9fdb791dca3bd8f50753f6
+q95,tpcds/posjdd_projected/q95/sf_5/R1_web_returns.tbl,4774478,b4eb693a20b7c5df6d157bf6ba82b25cfe2c6ae1fe53e851c2999047cb45ec21
+q95,tpcds/posjdd_projected/q95/sf_5/R2_web_returns.tbl,6091568,0e9b7c95cca06ac37a307f7cbd394268da236a8da77818130ad75485f5a11b61
+q95,tpcds/posjdd_projected/q95/sf_5/R3_web_sales.tbl,64711553,4f3f84df629e532856d9f65f4f48d01b198c9e5e4ee940e794bc34ef72ff39c6

@@ -1,0 +1,3 @@
+file,size_bytes,sha256
+/root/posj-memory/build-memory/App/app,785760,4dc233abc88d65e5ad65c0ed389a12c6dcefa5817be8178239082ba0b6d50c1e
+/root/posj-memory/build-memory/enclave.signed.so,1567264,13733da7b4defa3aa552c406b0da84419fde996433edb99a1527915b1d3d3bbc

@@ -117,6 +117,10 @@ enclave {
             int branch_count,
             [out] int* ret_rows,
             [out] int* ret_cols,
+            [out] uint64_t* heap_entry_live_bytes,
+            [out] uint64_t* heap_peak_live_bytes,
+            [out] uint64_t* heap_end_live_bytes,
+            [out] uint64_t* heap_allocation_count,
             [out, count=stage_count] double* stage_ms,
             int stage_count
         );
@@ -139,6 +143,10 @@ enclave {
             int branch_count,
             [out] int* ret_rows,
             [out] int* ret_cols,
+            [out] uint64_t* heap_entry_live_bytes,
+            [out] uint64_t* heap_peak_live_bytes,
+            [out] uint64_t* heap_end_live_bytes,
+            [out] uint64_t* heap_allocation_count,
             [out, count=stage_count] double* stage_ms,
             int stage_count
         );
@@ -190,6 +198,10 @@ enclave {
             int ordinary_count,
             [out] int* ret_rows,
             [out] int* ret_cols,
+            [out] uint64_t* heap_entry_live_bytes,
+            [out] uint64_t* heap_peak_live_bytes,
+            [out] uint64_t* heap_end_live_bytes,
+            [out] uint64_t* heap_allocation_count,
             [out, count=stage_count] double* stage_ms,
             int stage_count
         );
@@ -218,6 +230,10 @@ enclave {
             int ordinary_count,
             [out] int* ret_rows,
             [out] int* ret_cols,
+            [out] uint64_t* heap_entry_live_bytes,
+            [out] uint64_t* heap_peak_live_bytes,
+            [out] uint64_t* heap_end_live_bytes,
+            [out] uint64_t* heap_allocation_count,
             [out, count=stage_count] double* stage_ms,
             int stage_count
         );

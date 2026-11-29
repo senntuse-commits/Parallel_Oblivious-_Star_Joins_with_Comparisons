@@ -26,7 +26,7 @@ target_include_directories(Enclave_t_obj PRIVATE
 )
 
 file(GLOB ACYCLIC_JOIN_SRCS ${CMAKE_SOURCE_DIR}/implement/*.cpp)
-add_library(Enclave_obj OBJECT Enclave.cpp sgx_log.cpp ${ACYCLIC_JOIN_SRCS})
+add_library(Enclave_obj OBJECT Enclave.cpp SgxHeapTracker.cpp sgx_log.cpp ${ACYCLIC_JOIN_SRCS})
 target_include_directories(Enclave_obj PRIVATE
   ${GEN_DIR}/Enclave
   ${SGX_COMMON_INC}
